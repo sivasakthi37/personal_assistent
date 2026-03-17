@@ -15,8 +15,7 @@ export async function runMigrations() {
       CREATE TABLE IF NOT EXISTS tasks (
         id SERIAL PRIMARY KEY,
         user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-        title TEXT NOT NULL,
-        priority VARCHAR(50) DEFAULT 'medium',
+        task_name TEXT NOT NULL,
         completed BOOLEAN DEFAULT false,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
@@ -27,7 +26,8 @@ export async function runMigrations() {
         amount DECIMAL(10, 2) NOT NULL,
         category VARCHAR(100) NOT NULL,
         description TEXT,
-        date DATE DEFAULT CURRENT_DATE
+        date DATE DEFAULT CURRENT_DATE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
 
       CREATE TABLE IF NOT EXISTS notes (
@@ -42,7 +42,8 @@ export async function runMigrations() {
         user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
         filename VARCHAR(255) NOT NULL,
         chunk_text TEXT NOT NULL,
-        embedding JSONB NOT NULL
+        embedding JSONB NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
 
       CREATE TABLE IF NOT EXISTS messages (

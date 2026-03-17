@@ -8,8 +8,7 @@ const TOOLS = [
     input_schema: {
       type: 'object',
       properties: {
-        task_name: { type: 'string', description: 'The task to add' },
-        priority: { type: 'string', enum: ['low', 'medium', 'high'], description: 'Task priority' }
+        task_name: { type: 'string', description: 'The task to add' }
       },
       required: ['task_name']
     }
@@ -67,7 +66,7 @@ export async function handle(message, userId) {
     let result;
     switch (toolUse.name) {
       case 'add_task':
-        result = await addTask(userId, toolUse.input.task_name, toolUse.input.priority || 'medium');
+        result = await addTask(userId, toolUse.input.task_name);
         break;
       case 'remove_task':
         result = await removeTask(userId, toolUse.input.task_name);
@@ -106,34 +105,34 @@ export async function handle(message, userId) {
   return response.content[0].text;
 }
 
-async function addTask(userId, title, priority) {
+async function addTask(userId, task_name) {
   try {
-    await pool.query('INSERT INTO tasks (user_id, title, priority) VALUES ($1, $2, $3)', [userId, title, priority]);
-    return `✅ Added "${title}" to your tasks with ${priority} priority!`;
+    await pool.query('INSERT INTO tasks (user_id, task_name) VALUES ($1, $2)', [userId, task_name]);
+    return `✅ Added "${task_name}" to your tasks!`;
   } catch (error) {
     return `Error adding task: ${error.message}`;
   }
 }
 
-async function removeTask(userId, title) {
+async function removeTask(userId, task_name) {
   try {
-    const result = await pool.query('DELETE FROM tasks WHERE user_id = $1 AND title ILIKE $2 AND completed = false', [userId, `%${title}%`]);
+    const result = await pool.query('DELETE FROM tasks WHERE user_id = $1 AND task_name ILIKE $2 AND completed = false', [userId, `%${task_name}%`]);
     if (result.rowCount > 0) {
-      return `🗑️ Removed "${title}" from your tasks`;
+      return `🗑️ Removed "${task_name}" from your tasks`;
     }
-    return `Task "${title}" not found`;
+    return `Task "${task_name}" not found`;
   } catch (error) {
     return `Error removing task: ${error.message}`;
   }
 }
 
-async function completeTask(userId, title) {
+async function completeTask(userId, task_name) {
   try {
-    const result = await pool.query('UPDATE tasks SET completed = true WHERE user_id = $1 AND title ILIKE $2 AND completed = false', [userId, `%${title}%`]);
+    const result = await pool.query('UPDATE tasks SET completed = true WHERE user_id = $1 AND task_name ILIKE $2 AND completed = false', [userId, `%${task_name}%`]);
     if (result.rowCount > 0) {
-      return `✅ Marked "${title}" as completed!`;
+      return `✅ Marked "${task_name}" as completed!`;
     }
-    return `Task "${title}" not found`;
+    return `Task "${task_name}" not found`;
   } catch (error) {
     return `Error completing task: ${error.message}`;
   }

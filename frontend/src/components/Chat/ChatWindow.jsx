@@ -2,12 +2,24 @@ import { useState, useRef, useEffect } from 'react';
 import MessageBubble from './MessageBubble';
 import TypingIndicator from './TypingIndicator';
 import FileUpload from './FileUpload';
+import VoiceButton from './VoiceButton';
 import { useOffline } from '../../hooks/useOffline';
+import { useVoice } from '../../hooks/useVoice';
 
-export default function ChatWindow({ messages, loading, onSendMessage, onUploadFile, onLogout }) {
+export default function ChatWindow({ messages, loading, onSendMessage, onUploadFile }) {
   const [input, setInput] = useState('');
   const messagesEndRef = useRef(null);
   const isOffline = useOffline();
+  const { 
+    isListening, 
+    isSpeaking, 
+    transcript, 
+    isSupported,
+    startListening, 
+    stopListening, 
+    speak, 
+    stopSpeaking 
+  } = useVoice();
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -17,34 +29,37 @@ export default function ChatWindow({ messages, loading, onSendMessage, onUploadF
     scrollToBottom();
   }, [messages, loading]);
 
+  useEffect(() => {
+    if (transcript && !isListening) {
+      setInput(transcript);
+    }
+  }, [transcript, isListening]);
+
+  useEffect(() => {
+    if (messages.length > 0) {
+      const lastMessage = messages[messages.length - 1];
+      if (lastMessage.role === 'assistant' && lastMessage.content) {
+        speak(lastMessage.content);
+      }
+    }
+  }, [messages]);
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!input.trim() || loading) return;
 
+    stopSpeaking();
     onSendMessage(input);
     setInput('');
   };
 
   return (
     <div className="flex flex-col h-screen bg-gray-50">
-      <header className="bg-white shadow-sm px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-full flex items-center justify-center">
-            <span className="text-white font-bold text-lg">AI</span>
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-gray-800">Personal Assistant</h1>
-            {isOffline && (
-              <p className="text-xs text-orange-500">Offline Mode</p>
-            )}
-          </div>
+      <header className="bg-white shadow-sm px-6 py-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">💬 Chat</h1>
+          <p className="text-sm text-gray-600">Ask me anything!</p>
         </div>
-        <button
-          onClick={onLogout}
-          className="px-4 py-2 text-gray-600 hover:text-gray-800 transition"
-        >
-          Logout
-        </button>
       </header>
 
       <div className="flex-1 overflow-y-auto px-6 py-4">
@@ -92,6 +107,19 @@ export default function ChatWindow({ messages, loading, onSendMessage, onUploadF
       <div className="bg-white border-t border-gray-200 px-6 py-4">
         <div className="flex items-center space-x-3 mb-3">
           <FileUpload onUpload={onUploadFile} />
+          <VoiceButton
+            isListening={isListening}
+            isSpeaking={isSpeaking}
+            onStartListening={startListening}
+            onStopListening={stopListening}
+            onStopSpeaking={stopSpeaking}
+            isSupported={isSupported}
+          />
+          {isListening && (
+            <span className="text-sm text-red-600 animate-pulse">
+              🎤 Listening...
+            </span>
+          )}
         </div>
         
         <form onSubmit={handleSubmit} className="flex space-x-3">
@@ -99,7 +127,7 @@ export default function ChatWindow({ messages, loading, onSendMessage, onUploadF
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Type your message..."
+            placeholder={isListening ? "Listening..." : "Type your message or use voice..."}
             className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
             disabled={loading}
           />

@@ -1,9 +1,16 @@
 import { useState } from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { useAuth } from './hooks/useAuth';
 import { useChat } from './hooks/useChat';
 import Login from './components/Auth/Login';
 import Register from './components/Auth/Register';
 import ChatWindow from './components/Chat/ChatWindow';
+import Sidebar from './components/Layout/Sidebar';
+import Tasks from './pages/Tasks';
+import Expenses from './pages/Expenses';
+import Notes from './pages/Notes';
+import Documents from './pages/Documents';
+import Research from './pages/Research';
 
 export default function App() {
   const { user, loading: authLoading, login, register, logout } = useAuth();
@@ -36,12 +43,31 @@ export default function App() {
   }
 
   return (
-    <ChatWindow
-      messages={messages}
-      loading={chatLoading}
-      onSendMessage={sendMessage}
-      onUploadFile={uploadFile}
-      onLogout={logout}
-    />
+    <Router>
+      <div className="flex h-screen bg-gray-50">
+        <Sidebar onLogout={logout} />
+        <div className="flex-1 overflow-auto">
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <ChatWindow
+                  messages={messages}
+                  loading={chatLoading}
+                  onSendMessage={sendMessage}
+                  onUploadFile={uploadFile}
+                  onLogout={logout}
+                />
+              }
+            />
+            <Route path="/tasks" element={<Tasks />} />
+            <Route path="/expenses" element={<Expenses />} />
+            <Route path="/notes" element={<Notes />} />
+            <Route path="/documents" element={<Documents />} />
+            <Route path="/research" element={<Research />} />
+          </Routes>
+        </div>
+      </div>
+    </Router>
   );
 }
